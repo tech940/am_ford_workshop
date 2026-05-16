@@ -1,26 +1,160 @@
+@import url('https://cdn.jsdelivr.net/gh/chloerice/metropolis@master/metropolis.css');
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ford: #014568;
+  --color-ford-light: rgba(1, 69, 104, 0.9);
+  --color-ford-accent: #4dabf7;
+  
+  --font-inter: var(--font-inter), "Inter", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg-main: radial-gradient(circle at top right, #f8fafc, #e2e8f0);
+    --card-bg: rgba(255, 255, 255, 0.6);
+    --card-border: rgba(255, 255, 255, 0.4);
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+  }
+
+  .dark {
+    --bg-main: radial-gradient(circle at top right, #0f172a, #020617);
+    --card-bg: rgba(30, 41, 59, 0.4);
+    --card-border: rgba(255, 255, 255, 0.05);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    
+    @apply bg-[#020617] text-slate-100;
+  }
+
+  body {
+    font-family: var(--font-inter);
+    @apply bg-slate-50 text-slate-900 overflow-x-hidden antialiased min-h-screen transition-colors duration-500;
+    background: var(--bg-main);
+  }
+  input, button, select, textarea {
+    font-family: var(--font-inter);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility glass-nav {
+  @apply bg-white/70 dark:bg-slate-900/70 backdrop-blur-2xl border-b border-white/20 dark:border-white/5 shadow-sm;
+}
+
+@utility glass-card {
+  background: var(--card-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--card-border);
+  @apply shadow-[0_10px_40px_-5px_rgba(0,0,0,0.1)] transition-all duration-500;
+}
+
+@utility premium-card {
+  @apply glass-card rounded-[1.5rem] md:rounded-[2.5rem] p-4 md:p-10 hover:shadow-[0_25px_60px_-10px_rgba(0,0,0,0.15)] hover:-translate-y-1 transition-all duration-300;
+}
+
+@utility card-shadow {
+  @apply shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.12)] transition-shadow duration-300;
+}
+
+@utility card-shadow-lg {
+  @apply shadow-[0_10px_40px_-5px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_-8px_rgba(0,0,0,0.15)] transition-shadow duration-300;
+}
+
+@utility card-shadow-xl {
+  @apply shadow-[0_20px_50px_-10px_rgba(0,0,0,0.12)] hover:shadow-[0_30px_70px_-15px_rgba(0,0,0,0.18)] transition-shadow duration-300;
+}
+
+/* Executive Print Export System */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+    padding-top: 0 !important;
+  }
+  
+  .no-print, nav, button, .scroll-mt-24 {
+    display: none !important;
+  }
+  
+  .max-w-\[1500px\] {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  
+  .bg-white\/80, .bg-white\/60, .glass-card, .premium-card {
+    background: white !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
+  }
+  
+  h1, h2, h3 {
+    color: #014568 !important;
+  }
+
+  /* Force charts to fit or handle appropriately */
+  .recharts-responsive-container {
+    height: 300px !important;
+  }
+  
+  .print-header {
+    display: block !important;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #014568;
+    padding-bottom: 1rem;
+  }
+
+  .print-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    font-size: 8pt;
+    color: #94a3b8;
+    text-align: center;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.5rem;
+  }
+}
+
+.print-header, .print-footer {
+  display: none;
+}
+
+@utility auth-card {
+  font-family: var(--font-inter);
+  @apply bg-white/90 backdrop-blur-3xl shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] border border-white/50 rounded-[3rem];
+}
+
+@utility nav-link {
+  @apply transition-all duration-300 px-8 py-3 rounded-full uppercase tracking-[0.15em] font-bold text-[0.7rem] hover:-translate-y-0.5 active:scale-95;
+}
+
+@utility input-field {
+  font-family: var(--font-inter);
+  @apply w-full px-6 py-4 rounded-2xl bg-white/40 backdrop-blur-sm border border-white/60 text-slate-900 outline-none focus:border-ford transition-all duration-300 focus:ring-4 focus:ring-ford/5 placeholder:text-slate-400;
+}
+
+@utility btn-primary {
+  @apply bg-ford text-white px-8 py-4 rounded-2xl font-bold uppercase tracking-widest text-[0.7rem] transition-all duration-300 hover:shadow-xl hover:shadow-ford/20 hover:-translate-y-0.5 active:scale-95;
+}
+
+@utility no-scrollbar {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@utility pipeline-card {
+  @apply bg-white rounded-2xl p-4 flex flex-row items-center justify-between gap-6 shadow-sm border border-slate-100 transition-all duration-300 hover:shadow-md hover:border-ford/20 cursor-pointer active:scale-[0.98];
 }

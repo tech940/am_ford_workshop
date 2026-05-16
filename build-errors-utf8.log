@@ -1,0 +1,31 @@
+﻿Γû▓ Next.js 16.2.6 (Turbopack)
+- Environments: .env.local, .env
+
+  Creating an optimized production build ...
+Γ£ô Compiled successfully in 9.4s
+  Running TypeScript ...
+  Finished TypeScript in 6.4s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/13) ...
+  Generating static pages using 7 workers (3/13) 
+  Generating static pages using 7 workers (6/13) 
+  Generating static pages using 7 workers (9/13) 
+Γ£ô Generating static pages using 7 workers (13/13) in 536ms
+  Finalizing page optimization ...
+
+Route (app)
+Γöî Γùï /
+Γö£ Γùï /_not-found
+Γö£ Γùï /ai
+Γö£ Γùï /analytics
+Γö£ Γùï /dashboard
+Γö£ Γùï /insights
+Γö£ Γùï /login
+Γö£ Γùï /pipeline
+Γö£ Γùï /settings
+Γö£ Γùï /users
+Γöö Γùï /workshop
+
+
+Γùï  (Static)  prerendered as static content
+
