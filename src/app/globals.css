@@ -1,5 +1,14 @@
-@import url('https://cdn.jsdelivr.net/gh/chloerice/metropolis@master/metropolis.css');
 @import "tailwindcss";
+
+/*
+ * Make the `dark:` variant CLASS-based instead of following the OS
+ * `prefers-color-scheme`. This app is a light-theme design; without this,
+ * Tailwind v4 activates every `dark:` utility whenever the visitor's OS is in
+ * dark mode, which turned the navbar and some cards dark while the page
+ * background stayed light. Since nothing ever adds a `.dark` class, this keeps
+ * the whole UI consistently light. Add `class="dark"` to <html> to opt in later.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-ford: #014568;

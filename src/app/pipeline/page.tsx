@@ -31,7 +31,6 @@ import { WorkDoneModal } from '@/components/modals/work-done-modal';
 import { DetailRecModal } from '@/components/modals/detail-rec-modal';
 import { DetailCompModal } from '@/components/modals/detail-comp-modal';
 import { DetailInsModal } from '@/components/modals/detail-ins-modal';
-import { LotModal } from '@/components/modals/lot-modal';
 
 // Types
 interface VehicleItem extends Vehicle {
@@ -66,8 +65,7 @@ function PipelineContent() {
     workDone: false,
     detRec: false,
     detComp: false,
-    detIns: false,
-    lot: false
+    detIns: false
   });
 
   const toggleModal = (name: keyof typeof modals, isOpen: boolean, vehicle?: Vehicle) => {
@@ -84,8 +82,7 @@ function PipelineContent() {
       'work_completed',
       'detail_received',
       'detail_completed',
-      'detail_inspection',
-      'parked_on_lot'
+      'detail_inspection'
     ];
 
     // Find the current active stage (first one without actual completion)
@@ -127,8 +124,7 @@ function PipelineContent() {
   };
 
   const getActionText = (v: Vehicle) => {
-    if (v.parked_on_lot_actual) return 'COMPLETED';
-    if (v.detail_inspection_actual) return 'PARK ON LOT';
+    if (v.detail_inspection_actual) return 'COMPLETED';
     if (v.detail_completed_actual) return 'INSPECT DETAIL';
     if (v.detail_received_actual) return 'COMPLETE DETAIL';
     if (v.work_completed_actual) return 'RECEIVE FOR DETAIL';
@@ -139,8 +135,7 @@ function PipelineContent() {
   };
 
   const getTargetModal = (v: Vehicle): keyof typeof modals | null => {
-    if (v.parked_on_lot_actual) return null;
-    if (v.detail_inspection_actual) return 'lot';
+    if (v.detail_inspection_actual) return null;
     if (v.detail_completed_actual) return 'detIns';
     if (v.detail_received_actual) return 'detComp';
     if (v.work_completed_actual) return 'detRec';
@@ -225,10 +220,9 @@ function PipelineContent() {
       const isDetailingVehicle = !!v.work_completed_actual;
       if (isDetailer && !isDetailingVehicle) return false;
 
-      if (stageId === 'completed') return !!v.parked_on_lot_actual;
+      if (stageId === 'completed') return !!v.detail_inspection_actual;
       let currentStage = 'ro_open_ahmer';
-      if (v.parked_on_lot_actual) currentStage = 'completed';
-      else if (v.detail_inspection_actual) currentStage = 'parked_on_lot';
+      if (v.detail_inspection_actual) currentStage = 'completed';
       else if (v.detail_completed_actual) currentStage = 'detail_inspection';
       else if (v.detail_received_actual) currentStage = 'detail_completed';
       else if (v.work_completed_actual) currentStage = 'detail_received';
@@ -260,7 +254,6 @@ function PipelineContent() {
       'detail_received': 'Detail received',
       'detail_completed': 'Detail completed',
       'detail_inspection': 'Detail inspection',
-      'parked_on_lot': 'Parked on lot',
       'completed': 'Completed'
     };
     return labels[name] || name;
@@ -277,7 +270,6 @@ function PipelineContent() {
     createStageObj('detail_received'),
     createStageObj('detail_completed'),
     createStageObj('detail_inspection'),
-    createStageObj('parked_on_lot'),
   ];
 
   const completedStages = [
@@ -375,7 +367,6 @@ function PipelineContent() {
           <DetailRecModal isOpen={modals.detRec} vehicle={activeVehicle} onClose={() => { toggleModal('detRec', false); refreshData(); }} />
           <DetailCompModal isOpen={modals.detComp} vehicle={activeVehicle} onClose={() => { toggleModal('detComp', false); refreshData(); }} />
           <DetailInsModal isOpen={modals.detIns} vehicle={activeVehicle} onClose={() => { toggleModal('detIns', false); refreshData(); }} />
-          <LotModal isOpen={modals.lot} vehicle={activeVehicle} onClose={() => { toggleModal('lot', false); refreshData(); }} />
         </>
       )}
     </main>

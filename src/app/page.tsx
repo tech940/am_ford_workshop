@@ -12,9 +12,9 @@ export default function LandingPage() {
         {/* Background Image with double layered overlay for rich contrast */}
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-gradient-to-b from-ford/80 via-ford/60 to-ford/90 z-10"></div>
-          <Image 
-            src="https://assets.cai-media-management.com/dealership/05076097-38b3-4497-a549-3bbf97cacc06.jpg"
-            alt="Ford Dealership Background" 
+          <Image
+            src="/brand/hero.jpg"
+            alt="Ford Dealership Background"
             fill
             className="object-cover animate-zoom-slow"
             priority

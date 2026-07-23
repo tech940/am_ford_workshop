@@ -32,7 +32,6 @@ export default function SettingsPage() {
     'detail_received',
     'detail_completed',
     'detail_inspection',
-    'parked_on_lot',
     'completed'
   ];
 
@@ -45,7 +44,6 @@ export default function SettingsPage() {
       'detail_received': 'Detail received',
       'detail_completed': 'Detail completed',
       'detail_inspection': 'Detail inspection',
-      'parked_on_lot': 'Parked on lot',
       'completed': 'Completed'
     };
     return labels[name] || name;

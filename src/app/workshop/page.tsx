@@ -18,7 +18,6 @@ import {
   PlayCircle,
   CheckCircle,
   Lock,
-  MapPin,
   ShieldCheck,
   Box,
   Send,
@@ -62,7 +61,6 @@ import { WorkDoneModal } from '@/components/modals/work-done-modal';
 import { DetailRecModal } from '@/components/modals/detail-rec-modal';
 import { DetailCompModal } from '@/components/modals/detail-comp-modal';
 import { DetailInsModal } from '@/components/modals/detail-ins-modal';
-import { LotModal } from '@/components/modals/lot-modal';
 
 type QueueFilter = 'all' | 'detailing' | 'mechanical';
 
@@ -108,8 +106,7 @@ function SortableVehicleCard({
   };
 
   const getStageIcon = (v: Vehicle) => {
-    if (v.parked_on_lot_actual) return null;
-    if (v.detail_inspection_actual) return <MapPin className="w-5 h-5" />;
+    if (v.detail_inspection_actual) return null;
     if (v.detail_completed_actual) return <ShieldCheck className="w-5 h-5" />;
     if (v.detail_received_actual) return <Sparkles className="w-5 h-5" />;
     if (v.work_completed_actual) return <Box className="w-5 h-5" />;
@@ -302,8 +299,7 @@ export default function WorkshopPage() {
     workDone: false,
     detRec: false,
     detComp: false,
-    detIns: false,
-    lot: false
+    detIns: false
   });
 
   const sensors = useSensors(
@@ -338,7 +334,7 @@ export default function WorkshopPage() {
       setUser(authUser);
 
       if (liveData) {
-        const detVehicles = liveData.filter(v => v.work_completed_actual && !v.parked_on_lot_actual);
+        const detVehicles = liveData.filter(v => v.work_completed_actual && !v.detail_inspection_actual);
         const statsMap: any = {};
         for (const v of detVehicles) {
           const stats = await getDetailingStats(v.id);
@@ -397,8 +393,7 @@ export default function WorkshopPage() {
   };
 
   const getStatusInfo = (v: Vehicle) => {
-    if (v.parked_on_lot_actual) return { label: 'COMPLETED', color: 'bg-green-50 text-green-600 border-green-200' };
-    if (v.detail_inspection_actual) return { label: 'DETAIL_INS', color: 'bg-red-50 text-red-600 border-red-200' };
+    if (v.detail_inspection_actual) return { label: 'COMPLETED', color: 'bg-green-50 text-green-600 border-green-200' };
     if (v.detail_completed_actual) return { label: 'DETAIL_COMP', color: 'bg-green-50 text-green-600 border-green-200' };
     if (v.detail_received_actual) return { label: 'DETAILING', color: 'bg-blue-50 text-blue-600 border-blue-200' };
     if (v.work_completed_actual) return { label: 'WORK_COMP', color: 'bg-green-50 text-green-600 border-green-200' };
@@ -407,8 +402,7 @@ export default function WorkshopPage() {
   };
 
   const getActionText = (v: Vehicle) => {
-    if (v.parked_on_lot_actual) return 'COMPLETED';
-    if (v.detail_inspection_actual) return 'PARK ON LOT';
+    if (v.detail_inspection_actual) return 'COMPLETED';
     if (v.detail_completed_actual) return 'INSPECT DETAIL';
     if (v.detail_received_actual) return 'COMPLETE DETAIL';
     if (v.work_completed_actual) return 'RECEIVE FOR DETAIL';
@@ -419,8 +413,7 @@ export default function WorkshopPage() {
   };
 
   const getTargetModal = (v: Vehicle): keyof typeof modals | null => {
-    if (v.parked_on_lot_actual) return null;
-    if (v.detail_inspection_actual) return 'lot';
+    if (v.detail_inspection_actual) return null;
     if (v.detail_completed_actual) return 'detIns';
     if (v.detail_received_actual) return 'detComp';
     if (v.work_completed_actual) return 'detRec';
@@ -431,7 +424,7 @@ export default function WorkshopPage() {
   };
 
   const filtered = vehicles.filter(v => {
-    if (v.parked_on_lot_actual) return false;
+    if (v.detail_inspection_actual) return false;
     
     // Hide locked vehicles from detailers (role 3) instead of showing them with lock overlay
     const isDetailer = user?.role === 3;
@@ -440,7 +433,7 @@ export default function WorkshopPage() {
     
     if (filter === 'all') return true;
     if (filter === 'mechanical') return !!v.approval_completed_actual && !v.work_completed_actual;
-    if (filter === 'detailing') return !!v.work_completed_actual && !v.parked_on_lot_actual;
+    if (filter === 'detailing') return !!v.work_completed_actual && !v.detail_inspection_actual;
     return true;
   });
 
@@ -571,7 +564,6 @@ export default function WorkshopPage() {
           <DetailRecModal isOpen={modals.detRec} vehicle={activeVehicle} onClose={() => { toggleModal('detRec', false); refreshData(); }} />
           <DetailCompModal isOpen={modals.detComp} vehicle={activeVehicle} onClose={() => { toggleModal('detComp', false); refreshData(); }} />
           <DetailInsModal isOpen={modals.detIns} vehicle={activeVehicle} onClose={() => { toggleModal('detIns', false); refreshData(); }} />
-          <LotModal isOpen={modals.lot} vehicle={activeVehicle} onClose={() => { toggleModal('lot', false); refreshData(); }} />
         </>
       )}
     </main>

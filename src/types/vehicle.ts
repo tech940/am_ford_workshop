@@ -25,7 +25,6 @@ export interface Vehicle {
   detail_received_planned?: string | null;
   detail_completed_planned?: string | null;
   detail_inspection_planned?: string | null;
-  parked_on_lot_planned?: string | null;
 
   // Actual stage timestamps
   ro_open_ahmer_actual?: string | null;
@@ -35,7 +34,6 @@ export interface Vehicle {
   detail_received_actual?: string | null;
   detail_completed_actual?: string | null;
   detail_inspection_actual?: string | null;
-  parked_on_lot_actual?: string | null;
 
   // Detailing time tracking
   detail_start_time?: string | null;
@@ -51,7 +49,6 @@ export interface Vehicle {
   detail_received_by?: string;
   detail_completed_by?: string;
   detail_inspection_by?: string;
-  parked_on_lot_by?: string;
 
   created_at?: string;
   updated_at?: string;

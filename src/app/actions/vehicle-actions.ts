@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { Vehicle, Remark } from '@/types/vehicle'
+import { requireUser, requireRole } from '@/lib/auth-guard'
 
 // Static fallback records populated perfectly if target database tables are empty on fresh deployment instances
 // No static fallback records to ensure strictly live data operations
@@ -15,6 +16,7 @@ const staticVehicles: Vehicle[] = [];
  */
 export async function fetchVehicles(): Promise<Vehicle[]> {
   try {
+    await requireUser()
     // Use admin client to bypass RLS for server-side operations
     const supabase = createAdminClient()
     const { data, error } = await supabase
@@ -51,6 +53,7 @@ export async function updateVehicleStage(
   completedBy?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     // Use admin client to bypass RLS for server-side operations
     const supabase = createAdminClient()
     const now = new Date().toISOString()
@@ -79,7 +82,7 @@ export async function updateVehicleStage(
       if (byField === 'ro_open_ahmer_by') byField = 'ro_open_by';
       
       // Only add to payload if it's one of the known columns to avoid SQL errors
-      const validByFields = ['ro_open_by', 'approval_sent_by', 'approval_completed_by', 'work_completed_by', 'detail_received_by', 'detail_completed_by', 'detail_inspection_by', 'parked_on_lot_by'];
+      const validByFields = ['ro_open_by', 'approval_sent_by', 'approval_completed_by', 'work_completed_by', 'detail_received_by', 'detail_completed_by', 'detail_inspection_by'];
       if (validByFields.includes(byField)) {
         updatePayload[byField] = completedBy;
       }
@@ -138,8 +141,9 @@ export async function updateVehicleStage(
  */
 export async function addVehicleRemark(vehicleId: string, addedRemark: string, updatedBy: string): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     const supabase = createAdminClient()
-    
+
     // 1. Get vehicle display for notification
     const { data: vehicle } = await supabase.from('vehicles').select('vehicle_display, stock').eq('id', vehicleId).single()
 
@@ -183,6 +187,7 @@ export async function addVehicleRemark(vehicleId: string, addedRemark: string, u
  */
 export async function fetchNotifications(): Promise<any[]> {
   try {
+    await requireUser()
     const supabase = await createClient()
     const { data: userData } = await supabase.auth.getUser()
     const currentUserName = userData.user?.user_metadata?.name || ''
@@ -207,6 +212,7 @@ export async function fetchNotifications(): Promise<any[]> {
  */
 export async function deleteNotification(id: string): Promise<{ success: boolean }> {
   try {
+    await requireUser()
     const supabase = await createClient()
     const { error } = await supabase.from('notifications').delete().eq('id', id)
     if (error) throw error
@@ -223,9 +229,10 @@ export async function deleteNotification(id: string): Promise<{ success: boolean
  */
 export async function createVehicleIntake(vehiclePayload: Partial<Vehicle> & { tradePicturesUploaded?: string }): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     // Use admin client to bypass RLS for server-side operations
     const supabase = createAdminClient()
-    
+
     // Map tradePicturesUploaded to the database column name
     const { tradePicturesUploaded, ...restPayload } = vehiclePayload
     
@@ -291,8 +298,9 @@ export async function deleteVehicle(
   vehicleId: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireRole([0])
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('vehicles')
       .delete()
@@ -321,8 +329,9 @@ export async function getVehicleRemarks(vehicleId: string): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('remarks_log')
       .select('*')
@@ -351,8 +360,9 @@ export async function addVehicleRemarkToLog(
   stage?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('remarks_log')
       .insert({
@@ -381,6 +391,7 @@ export async function addVehicleRemarkToLog(
  */
 export async function fetchVehiclesByPriority(): Promise<Vehicle[]> {
   try {
+    await requireUser()
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('vehicles')
@@ -410,8 +421,9 @@ export async function uploadServiceDocument(
   fileName: string
 ): Promise<{ success: boolean; publicUrl?: string; error?: string }> {
   try {
+    await requireUser()
     const supabase = createAdminClient()
-    
+
     // Convert base64 to Buffer
     const base64Content = fileBase64.includes(',') ? fileBase64.split(',')[1] : fileBase64
     const buffer = Buffer.from(base64Content, 'base64')
@@ -451,8 +463,9 @@ export async function logDetailingAction(
   userName: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     const supabase = createAdminClient()
-    
+
     // 1. Insert the event log
     const { error: logError } = await supabase
       .from('remarks_log')
@@ -496,6 +509,7 @@ export async function getBatchDetailingStats(vehicleIds: string[]): Promise<Reco
   if (!vehicleIds.length) return {};
 
   try {
+    await requireUser()
     const supabase = createAdminClient()
     const { data: logs, error } = await supabase
       .from('remarks_log')
@@ -580,6 +594,7 @@ export async function getDetailingStats(vehicleId: string): Promise<{
   currentStatus: 'QUEUED' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 }> {
   try {
+    await requireUser()
     const supabase = createAdminClient()
     const { data: logs, error } = await supabase
       .from('remarks_log')
@@ -641,6 +656,7 @@ export async function getDetailingStats(vehicleId: string): Promise<{
  */
 export async function fetchVehicleRemarks(vehicleId: string) {
   try {
+    await requireUser()
     const supabase = createAdminClient()
     const { data, error } = await supabase
       .from('remarks_log')
@@ -663,8 +679,9 @@ export async function updateVehiclePriorities(
   updates: { id: string; priority: number }[]
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireUser()
     const supabase = createAdminClient()
-    
+
     // Perform updates in parallel
     const promises = updates.map(u => 
       supabase

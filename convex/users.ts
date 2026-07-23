@@ -44,6 +44,58 @@ export const syncUser = mutation({
   },
 });
 
+// Reconcile the whole team directory in one shot: upsert everyone in `members`
+// and DELETE any user who is no longer a member. This is the authoritative sync
+// — it prevents stale users (e.g. synced from a previous/old database) from
+// lingering in the directory forever, which plain syncUser (add-only) cannot.
+export const syncTeam = mutation({
+  args: {
+    members: v.array(
+      v.object({
+        clerkId: v.string(),
+        name: v.string(),
+        email: v.string(),
+        avatar: v.optional(v.string()),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const keep = new Set(args.members.map((m) => m.clerkId));
+
+    // Upsert current members.
+    for (const m of args.members) {
+      const existing = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", m.clerkId))
+        .first();
+      if (existing) {
+        await ctx.db.patch(existing._id, {
+          name: m.name,
+          email: m.email,
+          avatar: m.avatar,
+        });
+      } else {
+        await ctx.db.insert("users", {
+          clerkId: m.clerkId,
+          name: m.name,
+          email: m.email,
+          avatar: m.avatar,
+          isOnline: false,
+          lastSeen: Date.now(),
+        });
+      }
+    }
+
+    // Remove anyone who is no longer part of the team.
+    const all = await ctx.db.query("users").collect();
+    for (const u of all) {
+      if (!keep.has(u.clerkId)) {
+        await ctx.db.delete(u._id);
+      }
+    }
+  },
+});
+
 // Get user by Clerk ID
 export const getUserByClerkId = query({
   args: {

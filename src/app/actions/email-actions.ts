@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { UserCredential, Vehicle, EmailLog, ServiceItem, EmailAttachment } from '@/types/vehicle'
 import transporter, { DEFAULT_FROM_EMAIL } from '@/lib/mail'
+import { requireUser, requireRole } from '@/lib/auth-guard'
 
 /**
  * ROLES Mapping in Credentials:
@@ -17,6 +18,7 @@ import transporter, { DEFAULT_FROM_EMAIL } from '@/lib/mail'
  */
 export async function getRecipientsForStage(stageName: string): Promise<UserCredential[]> {
   try {
+    await requireUser()
     const supabase = await createClient()
     
     const { data: allUsers, error } = await supabase
@@ -87,11 +89,6 @@ export async function getRecipientsForStage(stageName: string): Promise<UserCred
         recipients.push(...activeUsers.filter(u => u.role === 2))
         break
 
-      case 'parked_on_lot':
-        // Work Complete (Final): Send to All except Detailer (Sales & Service)
-        recipients.push(...activeUsers.filter(u => u.role === 1 || u.role === 2))
-        break
-
       default:
         break
     }
@@ -121,8 +118,9 @@ export async function sendStageEmail(
   attachments?: EmailAttachment[]
 ): Promise<{ success: boolean; message: string; sentCount: number }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const recipients = await getRecipientsForStage(stageName)
     
     if (recipients.length === 0) {
@@ -199,6 +197,7 @@ export async function sendStageCompletionEmail(
   completedBy: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const stageLabels: Record<string, string> = {
       'intake': 'New Vehicle Intake',
       'ro_open_ahmer': 'RO Opened',
@@ -207,8 +206,7 @@ export async function sendStageCompletionEmail(
       'work_completed': 'Work Completed',
       'detail_received': 'Detail Received',
       'detail_completed': 'Detail Completed',
-      'detail_inspection': 'Detail Inspection',
-      'parked_on_lot': 'Parked on Lot'
+      'detail_inspection': 'Detail Inspection'
     }
 
     const subject = `[STAGED] ${stageLabels[stageName] || stageName} - ${vehicle.stock}`
@@ -338,6 +336,7 @@ export async function getEmailLogs(
   limit: number = 50
 ): Promise<{ logs: EmailLog[]; error?: string }> {
   try {
+    await requireRole([0])
     const supabase = await createClient()
     let query = supabase.from('email_logs').select('*').order('sent_at', { ascending: false }).limit(limit)
     if (vehicleId) query = query.eq('vehicle_id', vehicleId)

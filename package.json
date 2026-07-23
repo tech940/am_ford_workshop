@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src",
+    "seed:admin": "node scripts/seed-admin.mjs",
     "check": "npm run lint && npm run build",
     "audit": "powershell -ExecutionPolicy Bypass -File ./pre-deploy.ps1"
   },

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { requireUser } from '@/lib/auth-guard'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { UserCredential } from '@/types/vehicle'
@@ -28,23 +29,16 @@ export async function createUser(
     const supabase = await createClient()
     const adminClient = createAdminClient()
     
-    // Check if current user is admin
+    // Only an authenticated Admin may create users. The very first admin is
+    // provisioned out-of-band via scripts/seed-admin.mjs (service-role), so there
+    // is no unauthenticated "first user" bootstrap path here.
     const { user: currentUser } = await getCurrentUser()
-    
-    // Fallback: If currentUser is null, check if there are ANY users in the database
-    // If the database is empty, we must allow creating the first admin
-    const { count } = await supabase.from('credentials').select('*', { count: 'exact', head: true })
-    if (count === 0) {
-      console.log('First user creation allowed.')
-    } else {
-      if (!currentUser) {
-        return { success: false, message: 'Unauthorized. Not authenticated.' }
-      }
-
-      if (currentUser.role !== 0) {
-        console.log('Unauthorized creation attempt by:', currentUser.email, 'with role:', currentUser.role);
-        return { success: false, message: 'Unauthorized. Only admins can create users.' }
-      }
+    if (!currentUser) {
+      return { success: false, message: 'Unauthorized. Not authenticated.' }
+    }
+    if (currentUser.role !== 0) {
+      console.log('Unauthorized creation attempt by:', currentUser.email, 'with role:', currentUser.role);
+      return { success: false, message: 'Unauthorized. Only admins can create users.' }
     }
 
     // Create auth user using ADMIN client
@@ -127,8 +121,8 @@ export async function login(
       return { success: false, message: 'User not found' }
     }
 
-    // Check if user is active
-    if (userData.status === 'Inactive') {
+    // Fail-closed: only an explicitly Active account may log in (rejects null/blank/typo statuses)
+    if (userData.status !== 'Active') {
       await supabase.auth.signOut()
       return { success: false, message: 'Your account is inactive. Please contact admin.' }
     }
@@ -424,6 +418,7 @@ export async function deleteUser(
  */
 export async function getTeamMembers(): Promise<{ id: string; name: string; email: string }[]> {
   try {
+    await requireUser()
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('credentials')

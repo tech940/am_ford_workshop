@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { VehicleService, VehicleDocument } from '@/types/vehicle'
+import { requireUser } from '@/lib/auth-guard'
 
 // ============================================================================
 // VEHICLE SERVICES ACTIONS
@@ -16,8 +17,9 @@ export async function getVehicleServices(vehicleId: string): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('vehicle_services')
       .select('*')
@@ -43,8 +45,9 @@ export async function addVehicleService(
   serviceData: Partial<VehicleService>
 ): Promise<{ success: boolean; message: string; serviceId?: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('vehicle_services')
       .insert({
@@ -83,8 +86,9 @@ export async function updateVehicleService(
   updates: Partial<VehicleService>
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('vehicle_services')
       .update({
@@ -112,8 +116,9 @@ export async function deleteVehicleService(
   serviceId: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('vehicle_services')
       .delete()
@@ -139,8 +144,9 @@ export async function bulkAddVehicleServices(
   services: Partial<VehicleService>[]
 ): Promise<{ success: boolean; message: string; addedCount: number }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const servicesToInsert = services.map((service, index) => ({
       vehicle_id: vehicleId,
       service_code: service.service_code || '',
@@ -180,11 +186,12 @@ export async function updateServiceApprovalStatus(
   approvalStatus: 'pending' | 'approved' | 'rejected'
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('vehicle_services')
-      .update({ 
+      .update({
         approval_status: approvalStatus,
         updated_at: new Date().toISOString()
       })
@@ -212,8 +219,9 @@ export async function calculateTotalServiceCost(vehicleId: string): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const { services, error } = await getVehicleServices(vehicleId)
-    
+
     if (error) {
       return { totalCost: 0, approvedCost: 0, pendingCost: 0, error }
     }
@@ -245,8 +253,9 @@ export async function getVehicleDocuments(vehicleId: string): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('vehicle_documents')
       .select('*')
@@ -279,8 +288,9 @@ export async function uploadVehicleDocument(
   notes?: string
 ): Promise<{ success: boolean; message: string; documentId?: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('vehicle_documents')
       .insert({
@@ -320,8 +330,9 @@ export async function deleteVehicleDocument(
   documentId: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     // Get document info first (to delete from storage if needed)
     const { data: doc } = await supabase
       .from('vehicle_documents')
@@ -361,8 +372,9 @@ export async function getDocumentsByType(
   documentType: 'repair_order' | 'invoice' | 'photo' | 'other'
 ): Promise<{ documents: VehicleDocument[]; error?: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('vehicle_documents')
       .select('*')
@@ -434,8 +446,9 @@ export async function updateDocumentNotes(
   notes: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('vehicle_documents')
       .update({ notes })

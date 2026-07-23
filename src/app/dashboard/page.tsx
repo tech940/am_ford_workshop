@@ -16,7 +16,6 @@ import {
   Box,
   Check,
   Shield,
-  MapPin,
   RefreshCw,
   Info,
   LucideIcon,
@@ -44,7 +43,6 @@ import { WorkDoneModal } from '@/components/modals/work-done-modal';
 import { DetailRecModal } from '@/components/modals/detail-rec-modal';
 import { DetailCompModal } from '@/components/modals/detail-comp-modal';
 import { DetailInsModal } from '@/components/modals/detail-ins-modal';
-import { LotModal } from '@/components/modals/lot-modal';
 
 import { getCurrentUser } from '@/app/actions/auth-actions';
 import { UserCredential } from '@/types/vehicle';
@@ -164,8 +162,7 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
     workDone: false,
     detRec: false,
     detComp: false,
-    detIns: false,
-    lot: false
+    detIns: false
   });
 
   const toggleModal = (name: keyof typeof modals, isOpen: boolean, vehicle?: Vehicle) => {
@@ -192,8 +189,7 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
   };
 
   const getStageAction = (item: Vehicle) => {
-    const isDone = !!item.parked_on_lot_actual;
-    const needsLot = item.detail_inspection_actual && !item.parked_on_lot_actual;
+    const isDone = !!item.detail_inspection_actual;
     const needsDetailIns = item.detail_completed_actual && !item.detail_inspection_actual;
     const needsDetailDone = item.detail_received_actual && !item.detail_completed_actual;
     const needsDetailIntake = item.work_completed_actual && !item.detail_received_actual;
@@ -213,11 +209,6 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
       action.icon = CheckCircle2;
       action.modal = null;
       action.clickable = false;
-    } else if (needsLot) {
-      action.text = 'Park on Lot';
-      action.icon = MapPin;
-      action.modal = 'lot';
-      action.clickable = true;
     } else if (needsDetailIns) {
       action.text = 'Inspect Detail';
       action.icon = Shield;
@@ -276,7 +267,6 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
     else if (!v.detail_received_actual) plannedTime = v.detail_received_planned;
     else if (!v.detail_completed_actual) plannedTime = v.detail_completed_planned;
     else if (!v.detail_inspection_actual) plannedTime = v.detail_inspection_planned;
-    else if (!v.parked_on_lot_actual) plannedTime = v.parked_on_lot_planned;
 
     if (!plannedTime) return { timeString: '0h 0m', dueDateString: 'N/A', isOverdue: false };
 
@@ -311,7 +301,7 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
   const filteredVehicles = vehiclesList
     .filter(v => {
       // Hide completed vehicles from recent activity
-      if (v.parked_on_lot_actual) return false;
+      if (v.detail_inspection_actual) return false;
 
       // Hide non-detailing vehicles from detailers (role 3)
       const isDetailer = user?.role === 3;
@@ -341,7 +331,7 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
         const isRO = v.ro_open_ahmer_actual && !v.approval_sent_actual;
         const isApproval = v.approval_sent_actual && !v.approval_completed_actual;
         const isMechanical = v.approval_completed_actual && !v.work_completed_actual;
-        const isDetailing = v.work_completed_actual && !v.parked_on_lot_actual;
+        const isDetailing = v.work_completed_actual && !v.detail_inspection_actual;
 
         if (filterStage === 'Intake' && !isIntake) return false;
         if (filterStage === 'RO' && !isRO) return false;
@@ -397,9 +387,9 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
             ) : (
               <>
                 <StatCard icon={LayoutGrid} label="Inventory" value={vehiclesList.length.toString()} color="slate" />
-                <StatCard icon={Zap} label="Active" value={vehiclesList.filter(v => v.ro_open_ahmer_actual && !v.parked_on_lot_actual).length.toString()} color="amber" />
+                <StatCard icon={Zap} label="Active" value={vehiclesList.filter(v => v.ro_open_ahmer_actual && !v.detail_inspection_actual).length.toString()} color="amber" />
                 <StatCard icon={AlertTriangle} label="Bottlenecks" value={vehiclesList.filter(v => v.ro_open_ahmer_actual && !v.work_completed_actual).length.toString()} color="red" />
-                <StatCard icon={CheckCircle2} label="Finalized" value={vehiclesList.filter(v => !!v.parked_on_lot_actual).length.toString()} color="green" />
+                <StatCard icon={CheckCircle2} label="Finalized" value={vehiclesList.filter(v => !!v.detail_inspection_actual).length.toString()} color="green" />
               </>
             )}
           </div>
@@ -614,7 +604,6 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
                       
                       // Map icons to stages
                       const getStageIcon = (v: Vehicle) => {
-                        if (v.parked_on_lot_actual) return <MapPin className="w-4 h-4 text-emerald-500" />;
                         if (v.detail_inspection_actual) return <Shield className="w-4 h-4 text-rose-500" />;
                         if (v.detail_completed_actual) return <Sparkles className="w-4 h-4 text-amber-500" />;
                         if (v.detail_received_actual) return <Zap className="w-4 h-4 text-blue-500" />;
@@ -824,12 +813,6 @@ function DashboardContent({ initialVehicleId }: { initialVehicleId: string | nul
             userName={user?.name || ''}
             onClose={() => { toggleModal('detIns', false); refreshData(); }}
           />
-          <LotModal
-            isOpen={modals.lot}
-            vehicle={activeVehicle}
-            userName={user?.name || ''}
-            onClose={() => { toggleModal('lot', false); refreshData(); }}
-          />
         </>
       )}
     </main>
@@ -922,7 +905,7 @@ function StatCard({ icon: Icon, label, value, color }: { icon: LucideIcon; label
 
 function HealthBar({ vehicles }: { vehicles: Vehicle[] }) {
   const total = vehicles.length || 1;
-  const finalized = vehicles.filter(v => !!v.parked_on_lot_actual).length;
+  const finalized = vehicles.filter(v => !!v.detail_inspection_actual).length;
   const healthPercent = Math.round((finalized / total) * 100);
   const isCritical = healthPercent < 20;
 

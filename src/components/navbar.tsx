@@ -7,6 +7,7 @@ import {
   ChevronDown,
   LogOut,
   LayoutDashboard,
+  Home,
   PieChart,
   Clock,
   Sparkles,
@@ -185,7 +186,7 @@ export function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
     <nav className="fixed top-0 left-0 right-0 w-full px-6 md:px-12 py-5 flex justify-between items-center z-[100] glass-nav font-sans no-print">
       <div className="logo relative h-8 md:h-11 w-32 md:w-44">
         <Image
-          src="https://di-uploads-development.dealerinspire.com/amford/uploads/2025/08/Am-ford.png"
+          src="/brand/am-ford-logo.png"
           alt="AM Ford Logo"
           fill
           className="object-contain transition-transform duration-500 hover:scale-105"
@@ -204,6 +205,15 @@ export function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
           </button>
         )}
 
+        {isLoggedIn && (
+          <Link
+            href="/dashboard"
+            className="nav-link text-ford dark:text-ford-accent flex items-center gap-2 transition-all"
+          >
+            <Home className="w-4 h-4" />
+            <span className="hidden sm:inline">Home</span>
+          </Link>
+        )}
 
         {!isLoggedIn ? (
           <Link
@@ -238,7 +248,6 @@ export function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
                   <div>
                     <p className="text-[0.65rem] text-slate-400 font-bold px-2 mb-3 uppercase tracking-[0.15em]">Operations</p>
                     <div className="space-y-1">
-                      <MenuListItem icon={LayoutDashboard} label="Dashboard" href="/dashboard" active={pathname === '/dashboard'} onClick={() => setIsMenuOpen(false)} />
                       <MenuListItem icon={PieChart} label="Performance Insights" href="/insights" active={pathname === '/insights'} onClick={() => setIsMenuOpen(false)} />
                       <MenuListItem icon={Clock} label="Delay Analytics" href="/analytics" active={pathname === '/analytics'} onClick={() => setIsMenuOpen(false)} />
                       <MenuListItem icon={Sparkles} label="AI Insights" href="/ai" active={pathname === '/ai'} onClick={() => setIsMenuOpen(false)} />
@@ -295,7 +304,11 @@ export function Navbar({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
                 )}
               >
                 <Bell className="w-5 h-5" />
-                {hasNew && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>}
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[1.25rem] h-5 px-1 bg-red-500 text-white text-[0.65rem] font-black rounded-full flex items-center justify-center border-2 border-white shadow-md">
+                    {notifications.length > 99 ? '99+' : notifications.length}
+                  </span>
+                )}
               </button>
 
               {/* Notifications Dropdown */}

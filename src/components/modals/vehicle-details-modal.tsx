@@ -178,8 +178,7 @@ export function VehicleDetailsModal({ isOpen, onClose, vehicle }: VehicleDetails
     { key: 'work_completed_actual', label: 'Work Finished', icon: Hammer, desc: 'Mechanical work completed', byKey: 'work_completed_by' },
     { key: 'detail_received_actual', label: 'Detail Started', icon: Box, desc: 'Vehicle received by detailing dept', byKey: 'detail_received_by' },
     { key: 'detail_completed_actual', label: 'Detail Finished', icon: Sparkles, desc: 'Interior and exterior detailing done', byKey: 'detail_completed_by' },
-    { key: 'detail_inspection_actual', label: 'Inspected', icon: ShieldCheck, desc: 'Final quality inspection passed', byKey: 'detail_inspection_by' },
-    { key: 'parked_on_lot_actual', label: 'Ready for Lot', icon: MapPin, desc: 'Vehicle parked and flow closed', byKey: 'parked_on_lot_by' }
+    { key: 'detail_inspection_actual', label: 'Inspected', icon: ShieldCheck, desc: 'Final quality inspection passed', byKey: 'detail_inspection_by' }
   ];
 
   // Remarks are now handled by a separate modal

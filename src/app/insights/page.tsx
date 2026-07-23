@@ -169,9 +169,9 @@ export default function InsightsPage() {
   };
 
   // Calculate stats using filtered vehicles
-  const completedVehicles = filteredVehicles.filter(v => !!v.parked_on_lot_actual);
+  const completedVehicles = filteredVehicles.filter(v => !!v.detail_inspection_actual);
   const totalRevenue = completedVehicles.reduce((sum, v) => sum + getAuthorizedTotal(v), 0);
-  const activeVehicles = filteredVehicles.filter(v => !!v.ro_open_ahmer_actual && !v.parked_on_lot_actual);
+  const activeVehicles = filteredVehicles.filter(v => !!v.ro_open_ahmer_actual && !v.detail_inspection_actual);
   const projectedRevenue = activeVehicles.reduce((sum, v) => sum + getAuthorizedTotal(v), 0);
 
   // Efficiency calculation
@@ -179,7 +179,7 @@ export default function InsightsPage() {
   let delayedStages = 0;
   const now = new Date();
   filteredVehicles.forEach(v => {
-    const stages = ['ro_open_ahmer', 'approval_sent', 'approval_completed', 'work_completed', 'detail_received', 'detail_completed', 'detail_inspection', 'parked_on_lot'];
+    const stages = ['ro_open_ahmer', 'approval_sent', 'approval_completed', 'work_completed', 'detail_received', 'detail_completed', 'detail_inspection'];
     stages.forEach(s => {
       const actual = v[`${s}_actual` as keyof Vehicle];
       const planned = v[`${s}_planned` as keyof Vehicle];
@@ -196,9 +196,9 @@ export default function InsightsPage() {
 
   // Revenue trend data
   const revenueTrendData = filteredVehicles
-    .filter(v => !!v.parked_on_lot_actual)
+    .filter(v => !!v.detail_inspection_actual)
     .reduce((acc: any[], v) => {
-      const date = v.parked_on_lot_actual?.split('T')[0] || 'N/A';
+      const date = v.detail_inspection_actual?.split('T')[0] || 'N/A';
       const revenue = getAuthorizedTotal(v);
       const existing = acc.find(i => i.date === date);
       if (existing) existing.revenue += revenue;

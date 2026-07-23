@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { WorkflowSetting } from '@/types/vehicle'
 import { getDurationMs, addBusinessTime, calculateDelay } from '@/lib/helpers'
+import { requireUser, requireRole } from '@/lib/auth-guard'
 
 /**
  * Get all workflow settings
@@ -13,8 +14,9 @@ export async function getWorkflowSettings(): Promise<{
   error?: string 
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase
       .from('workflow_settings')
       .select('*')
@@ -42,8 +44,9 @@ export async function updateWorkflowSetting(
   description?: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireRole([0])
     const supabase = await createClient()
-    
+
     const { error } = await supabase
       .from('workflow_settings')
       .update({
@@ -81,6 +84,7 @@ export async function calculatePlannedDeadline(
   if (!previousStageActual) return null
 
   try {
+    await requireUser()
     const { settings } = await getWorkflowSettings()
     const setting = settings.find(s => s.stage_name === stageName)
     
@@ -104,8 +108,9 @@ export async function recalculateVehicleDeadlines(
   vehicleId: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     // Get vehicle data
     const { data: vehicle, error: fetchError } = await supabase
       .from('vehicles')
@@ -127,8 +132,7 @@ export async function recalculateVehicleDeadlines(
       'work_completed',
       'detail_received',
       'detail_completed',
-      'detail_inspection',
-      'parked_on_lot'
+      'detail_inspection'
     ]
 
     const updates: Record<string, string | null> = {}
@@ -189,13 +193,14 @@ export async function recalculateAllDeadlines(): Promise<{
   updatedCount: number;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     // Get all active vehicles
     const { data: vehicles, error: fetchError } = await supabase
       .from('vehicles')
       .select('*')
-      .is('parked_on_lot_actual', null)
+      .is('detail_inspection_actual', null)
 
     if (fetchError || !vehicles) {
       return { success: false, message: 'Failed to fetch vehicles', updatedCount: 0 }
@@ -233,12 +238,13 @@ export async function getDelayStatistics(): Promise<{
   stageDelays: Record<string, { count: number; avgHours: number }>;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data: vehicles, error } = await supabase
       .from('vehicles')
       .select('*')
-      .is('parked_on_lot_actual', null)
+      .is('detail_inspection_actual', null)
 
     if (error || !vehicles) {
       return {
@@ -257,8 +263,7 @@ export async function getDelayStatistics(): Promise<{
       'work_completed',
       'detail_received',
       'detail_completed',
-      'detail_inspection',
-      'parked_on_lot'
+      'detail_inspection'
     ]
 
     let totalDelayHours = 0
@@ -333,8 +338,9 @@ export async function resetWorkflowSettings(): Promise<{
   message: string 
 }> {
   try {
+    await requireRole([0])
     const supabase = await createClient()
-    
+
     const defaultSettings = [
       { stage_name: 'ro_open_ahmer', duration_value: 30, duration_unit: 'minutes' },
       { stage_name: 'approval_sent', duration_value: 24, duration_unit: 'hours' },
@@ -342,8 +348,7 @@ export async function resetWorkflowSettings(): Promise<{
       { stage_name: 'work_completed', duration_value: 24, duration_unit: 'hours' },
       { stage_name: 'detail_received', duration_value: 1, duration_unit: 'hours' },
       { stage_name: 'detail_completed', duration_value: 48, duration_unit: 'hours' },
-      { stage_name: 'detail_inspection', duration_value: 15, duration_unit: 'minutes' },
-      { stage_name: 'parked_on_lot', duration_value: 15, duration_unit: 'minutes' }
+      { stage_name: 'detail_inspection', duration_value: 15, duration_unit: 'minutes' }
     ]
 
     for (const setting of defaultSettings) {

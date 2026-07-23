@@ -19,9 +19,10 @@ export function FloatingChatButton() {
   // Get current authenticated user
   const { user, loading } = useCurrentUser();
   
-  // Sync user to Convex
-  const syncUser = useMutation(api.users.syncUser);
-  
+  // Reconcile the whole team directory in Convex (upsert current members,
+  // remove anyone no longer on the team — e.g. left over from a previous DB).
+  const syncTeam = useMutation(api.users.syncTeam);
+
   // Sync self and team
   useEffect(() => {
     if (!user || loading) return;
@@ -31,29 +32,24 @@ export function FloatingChatButton() {
 
     const performSync = async () => {
       try {
-        await syncUser({
-          clerkId: user.id,
-          name: user.name || user.email,
-          email: user.email,
-          avatar: undefined,
-        });
-
         const members = await getTeamMembers();
-        for (const member of members) {
-          await syncUser({
-            clerkId: member.id,
-            name: member.name || member.email,
-            email: member.email,
+        const roster = [
+          { clerkId: user.id, name: user.name || user.email, email: user.email, avatar: undefined },
+          ...members.map((m) => ({
+            clerkId: m.id,
+            name: m.name || m.email,
+            email: m.email,
             avatar: undefined,
-          });
-        }
+          })),
+        ];
+        await syncTeam({ members: roster });
       } catch (err) {
         console.error('[CHAT_SYNC] Error:', err);
       }
     };
 
     performSync();
-  }, [user?.id, loading, syncUser]);
+  }, [user?.id, loading, syncTeam]);
 
   // Get Convex user ID
   const convexUser = useQuery(

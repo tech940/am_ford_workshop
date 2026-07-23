@@ -1,21 +1,26 @@
 import nodemailer from 'nodemailer';
 
-// Initialize Nodemailer transporter with Gmail SMTP
-// You need to create an "App Password" in your Google Account:
-// 1. Go to your Google Account > Security
-// 2. Enable 2-Step Verification
-// 3. Search for "App Passwords"
-// 4. Create one for "Mail" and "Other (Custom Name)" e.g. AM Ford
-// 5. Use that 16-character password here
+// SMTP transport configured from the EMAIL_* env vars:
+//   EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS, EMAIL_FROM
+// Works with any SMTP provider. For Gmail, use host=smtp.gmail.com, port=465,
+// and an "App Password" (Google Account > Security > 2-Step Verification > App Passwords)
+// as EMAIL_PASS.
+const port = Number(process.env.EMAIL_PORT) || 587;
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: process.env.EMAIL_HOST,
+  port,
+  secure: port === 465, // implicit TLS on 465; STARTTLS on 587/others
   auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
 });
 
-export const DEFAULT_FROM_EMAIL = process.env.GMAIL_USER || 'noreply@amford.com';
+// Must be a BARE address — email-actions wraps it as `"AM FORD OPERATIONS" <...>`.
+// EMAIL_FROM may include a display name ("AM Kia <addr>"), which would nest badly,
+// so prefer EMAIL_USER (the bare SMTP address).
+export const DEFAULT_FROM_EMAIL =
+  process.env.EMAIL_USER || process.env.EMAIL_FROM || 'noreply@amford.com';
 
 export default transporter;

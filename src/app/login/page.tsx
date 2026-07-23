@@ -24,11 +24,15 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen flex flex-col justify-center items-center px-4 bg-slate-50/60 font-sans">
+    <main className="relative min-h-screen flex flex-col justify-center items-center px-4 font-sans overflow-hidden">
+      {/* Dealership background image with brand overlay */}
+      <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: "url('/brand/hero.jpg')" }}>
+        <div className="absolute inset-0 bg-gradient-to-b from-ford/70 via-ford/60 to-ford/80"></div>
+      </div>
       <Navbar isLoggedIn={false} />
 
       {/* Center Wrapper matching screenshot precisely */}
-      <div className="w-full max-w-md bg-white rounded-[2.5rem] shadow-xl border border-slate-100/80 p-8 sm:p-12 mt-16 transition-all">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-[2.5rem] shadow-xl border border-slate-100/80 p-8 sm:p-12 mt-16 transition-all">
         
         {/* Main Title exactly matching screenshot string and font weight */}
         <h1 className="text-3xl sm:text-4xl font-black text-ford tracking-tight mb-8 font-sans">

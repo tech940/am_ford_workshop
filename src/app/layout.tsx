@@ -21,6 +21,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Chat + realtime notifications require Convex. Read the env directly here
+  // (NEXT_PUBLIC_* is inlined at build time) rather than importing a flag from
+  // the client provider module — a value imported across the server/client
+  // boundary comes through as a truthy reference, not the real boolean.
+  // Chat is hidden for now (Convex deployment not finalized). Flip back to
+  // Boolean(process.env.NEXT_PUBLIC_CONVEX_URL) to re-enable.
+  const chatEnabled = false;
+
   return (
     <html
       lang="en"
@@ -31,8 +39,8 @@ export default function RootLayout({
         <ConvexClientProvider>
           <TopLoader />
           {children}
-          <FloatingChatButton />
-          <NotificationManager />
+          {chatEnabled && <FloatingChatButton />}
+          {chatEnabled && <NotificationManager />}
         </ConvexClientProvider>
       </body>
     </html>

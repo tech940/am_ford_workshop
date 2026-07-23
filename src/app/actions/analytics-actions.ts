@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { Vehicle, VehicleAnalytics, StageDelay } from '@/types/vehicle'
 import { calculateDelay } from '@/lib/helpers'
+import { requireUser } from '@/lib/auth-guard'
 
 /**
  * Get detailed delay analytics for all vehicles
@@ -13,8 +14,9 @@ export async function getDetailedDelayAnalytics(): Promise<{
   message?: string;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data: vehicles, error } = await supabase
       .from('vehicles')
       .select('*')
@@ -31,13 +33,12 @@ export async function getDetailedDelayAnalytics(): Promise<{
       { key: 'work_completed', label: 'Work Completed' },
       { key: 'detail_received', label: 'Detail Received' },
       { key: 'detail_completed', label: 'Detail Completed' },
-      { key: 'detail_inspection', label: 'Detail Inspection' },
-      { key: 'parked_on_lot', label: 'Parked on Lot' }
+      { key: 'detail_inspection', label: 'Detail Inspection' }
     ]
 
     const analytics: VehicleAnalytics[] = vehicles.map((vehicle: Vehicle) => {
       const delays: StageDelay[] = []
-      let isCompleted = !!vehicle.parked_on_lot_actual
+      let isCompleted = !!vehicle.detail_inspection_actual
 
       for (const stage of stages) {
         const plannedField = `${stage.key}_planned`
@@ -103,12 +104,13 @@ export async function getBottleneckData(): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data: vehicles, error } = await supabase
       .from('vehicles')
       .select('*')
-      .is('parked_on_lot_actual', null)
+      .is('detail_inspection_actual', null)
 
     if (error || !vehicles) {
       return { bottlenecks: [], error: 'Failed to fetch data' }
@@ -121,8 +123,7 @@ export async function getBottleneckData(): Promise<{
       { key: 'work_completed', label: 'Work Completed' },
       { key: 'detail_received', label: 'Detail Received' },
       { key: 'detail_completed', label: 'Detail Completed' },
-      { key: 'detail_inspection', label: 'Detail Inspection' },
-      { key: 'parked_on_lot', label: 'Parked on Lot' }
+      { key: 'detail_inspection', label: 'Detail Inspection' }
     ]
 
     const stageStats: Record<string, { 
@@ -203,8 +204,9 @@ export async function getDashboardStats(): Promise<{
   settings: any;
 }> {
   try {
+    await requireUser()
     const supabase = await createClient()
-    
+
     const { data: vehicles, error } = await supabase
       .from('vehicles')
       .select('*')
@@ -222,16 +224,16 @@ export async function getDashboardStats(): Promise<{
       }
     }
 
-    const completed = vehicles.filter(v => v.parked_on_lot_actual).length
-    const active = vehicles.filter(v => v.ro_open_ahmer_actual && !v.parked_on_lot_actual).length
+    const completed = vehicles.filter(v => v.detail_inspection_actual).length
+    const active = vehicles.filter(v => v.ro_open_ahmer_actual && !v.detail_inspection_actual).length
     const pending = vehicles.filter(v => !v.ro_open_ahmer_actual).length
     
     let delayed = 0
     for (const vehicle of vehicles) {
-      if (vehicle.parked_on_lot_actual) continue
-      
-      const stages = ['ro_open_ahmer', 'approval_sent', 'approval_completed', 'work_completed', 
-                      'detail_received', 'detail_completed', 'detail_inspection', 'parked_on_lot']
+      if (vehicle.detail_inspection_actual) continue
+
+      const stages = ['ro_open_ahmer', 'approval_sent', 'approval_completed', 'work_completed',
+                      'detail_received', 'detail_completed', 'detail_inspection']
       
       for (const stage of stages) {
         const plannedField = `${stage}_planned`
@@ -286,6 +288,7 @@ export async function getPerformanceInsights(): Promise<{
   error?: string;
 }> {
   try {
+    await requireUser()
     const stats = await getDashboardStats()
     const { bottlenecks } = await getBottleneckData()
     

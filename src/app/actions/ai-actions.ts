@@ -2,6 +2,7 @@
 
 import PDFParser from "pdf2json";
 import Groq from "groq-sdk";
+import { requireUser } from '@/lib/auth-guard'
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -33,6 +34,7 @@ export async function parseServicePDF(formData: FormData): Promise<AIResponse> {
   }
 
   try {
+    await requireUser()
     // 1. Extract Text from PDF using pdf2json (The most stable Node.js library)
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
@@ -131,6 +133,7 @@ export async function parseServicePDF(formData: FormData): Promise<AIResponse> {
  */
 export async function analyzePDF(base64Data: string): Promise<AIResponse> {
   try {
+    await requireUser()
     // Convert base64 back to a Blob/File
     const base64Content = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
     const buffer = Buffer.from(base64Content, 'base64');
@@ -152,6 +155,7 @@ export async function analyzePDF(base64Data: string): Promise<AIResponse> {
  */
 export async function queryInventory(query: string): Promise<{ success: boolean; message: string }> {
   try {
+    await requireUser()
     if (!process.env.GROQ_API_KEY) {
       return { success: false, message: "AI API Key is missing." };
     }
@@ -166,8 +170,7 @@ export async function queryInventory(query: string): Promise<{ success: boolean;
       stock: v.stock,
       model: v.model,
       source: v.source,
-      stage: v.parked_on_lot_actual ? 'Completed' : 
-             v.detail_inspection_actual ? 'Detail Inspection' :
+      stage: v.detail_inspection_actual ? 'Completed' :
              v.detail_completed_actual ? 'Detail Finished' :
              v.detail_received_actual ? 'Detail In-Progress' :
              v.work_completed_actual ? 'Awaiting Detail' :
